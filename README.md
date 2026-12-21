@@ -4,6 +4,9 @@ Guci 的个人主页，一个零依赖、纯静态的单页站点。深色 / 浅
 
 线上地址：[https://guci.new.cd](https://guci.new.cd)
 
+> 完整的部署过程、GitHub Pages 设置、Yunamo DNS 配置和排错记录见
+> [docs/deployment-guide.md](docs/deployment-guide.md)。
+
 ## 本地预览
 
 在项目目录下启动任意静态服务器即可：
@@ -35,6 +38,8 @@ python -m http.server 8000
 │   ├── apple-touch-icon.png
 │   ├── icon-192.png
 │   └── icon-512.png
+├── docs/
+│   └── deployment-guide.md     # 完整上线操作文档
 └── tools/
     ├── generate_icons.py       # 生成 PNG 图标
     └── og.html                 # 分享图源文件
