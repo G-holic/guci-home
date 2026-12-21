@@ -553,9 +553,10 @@ token 在 GitHub 个人设置的 Pages 页面里获取，不要把它写到公�
 2. gh auth status 发现 G-holic token 失效 → gh auth login 重新授权
 3. git init → commit → gh repo create → 通过 VPN 代理 git push
 4. gh api POST /pages，source = main /，构建成功
-5. Yunamo 配置 CNAME：@ → G-holic.github.io
-6. 关闭「拉平 @ CNAME」后，权威 DNS 返回显式 CNAME，并解析到 GitHub Pages 的 A / AAAA，HTTP 访问成功
-7. GitHub Pages 自动签发 HTTPS 证书，等待完成后开启 Enforce HTTPS
+5. Yunamo 配置 CNAME：@ → G-holic.github.io，并关闭「拉平 @ CNAME」
+6. 权威 DNS 返回显式 CNAME，并解析到 GitHub Pages 的 A / AAAA，HTTP 访问成功
+7. HTTPS 证书没有立即签发 → 按 GitHub 建议移除并重新添加自定义域名，触发新的证书请求
+8. 等待 GitHub Pages 自动签发 HTTPS 证书，完成后开启 Enforce HTTPS
 ```
 
 本次仓库创建后产生的提交：
@@ -564,6 +565,10 @@ token 在 GitHub 个人设置的 Pages 页面里获取，不要把它写到公�
 1654b49  Add Guci personal homepage
 653ed1b  Document Yunamo ALIAS setup and HTTPS provisioning
 b87afb5  Add deployment guide and link it from README
+13caff1  Document CNAME for GitHub Pages subdomain
+af638a2  Delete CNAME（通过 GitHub Pages API 移除自定义域名绑定）
+326e214  Create CNAME（重新绑定 guci.new.cd）
+68161fc  Document Yunamo CNAME flattening toggle
 ```
 
 实际验证命令与结果：
