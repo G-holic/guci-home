@@ -15,7 +15,7 @@
   │  访问 https://guci.new.cd
   ▼
 Yunamo DNS
-  │  ALIAS  @  →  G-holic.github.io
+  │  CNAME  @  →  G-holic.github.io
   ▼
 GitHub Pages
   │  部署 G-holic/guci-home 的 main 分支根目录
@@ -30,7 +30,7 @@ index.html  +  assets/styles.css  +  assets/main.js  +  assets/avatar.jpg
 | `CNAME` 文件 | 代码仓库根目录 | 告诉 GitHub Pages：这个仓库对外使用 `guci.new.cd` 这个域名 |
 | DNS 的 CNAME 记录 | 域名服务商（Yunamo） | 告诉公网：访问这个域名时应该去哪里找网站 |
 
-本项目的 DNS 实际使用的是 `ALIAS` 记录，作用类似“根域 CNAME”：它把 `G-holic.github.io` 解析出来的 A / AAAA 记录直接返回给 `guci.new.cd`，同时避免在 DNS 根域直接放 CNAME 带来的兼容性问题。
+GitHub 会把 `guci.new.cd` 视为 `new.cd` 的自定义子域名，因此官方推荐使用 `CNAME` 记录。Yunamo 面板里配置的是 `CNAME`，但 Yunamo 可能会在根域自动做“CNAME 拉平”，这时权威 DNS 查询会直接返回 A / AAAA 记录，而不是显式的 CNAME。两种表现都可能出现，需要结合 GitHub Pages 的证书状态一起判断。
 
 ## 1. 上线前检查域名现状
 
@@ -267,7 +267,7 @@ Domains → guci.new.cd → DNS
 
 | 字段 | 值 |
 | --- | --- |
-| 类型 / Type | `ALIAS` |
+| 类型 / Type | `CNAME` |
 | 名称 / Host | `@` |
 | 值 / Target | `G-holic.github.io` |
 | TTL | 默认（本次面板返回的是 300） |
@@ -277,10 +277,11 @@ Domains → guci.new.cd → DNS
 - `@` 代表 `guci.new.cd` 本身。
 - 值必须只有主机名，不能写成 `https://G-holic.github.io` 或 `G-holic.github.io/guci-home`。
 - 如果面板里已经有同名的旧 A / CNAME 记录，先删除旧记录，避免冲突。
-- 如果下拉列表里没有 `ALIAS`，可以改用：
-  - `CNAME`，名称 `@`，值 `G-holic.github.io`，并把 **CNAME 拉平 / Flatten** 关闭；
+- 如果面板提供 **CNAME 拉平 / Flatten** 开关，建议关闭，让 GitHub 能查到显式 CNAME。
+- 如果下拉列表里没有 `CNAME`，可以改用：
+  - `ALIAS`，名称 `@`，值 `G-holic.github.io`；
   - 或者 4 条 A 记录：`185.199.108.153`、`185.199.109.153`、`185.199.110.153`、`185.199.111.153`。
-- 使用根域 A 记录时可额外添加 AAAA 记录；ALIAS 会自动返回目标解析出的 IPv4 / IPv6。
+- 使用根域 A 记录时可额外添加 AAAA 记录；CNAME / ALIAS 会自动返回目标解析出的 IPv4 / IPv6。
 - 不要开启 wildcard（泛解析），否则会增加域名被接管的范围。
 
 ### 6.1 验证 DNS
@@ -299,7 +300,7 @@ Resolve-DnsName -Name guci.new.cd -Type A -DnsOnly
 nslookup guci.new.cd
 ```
 
-本次添加 ALIAS 后，权威服务器返回了：
+本次配置 CNAME 后，权威服务器返回了：
 
 ```text
 guci.new.cd  A     185.199.108.153
@@ -312,7 +313,7 @@ guci.new.cd  AAAA  2606:50c0:8002::153
 guci.new.cd  AAAA  2606:50c0:8003::153
 ```
 
-注意：因为是 ALIAS，查询 `-Type CNAME` 不会看到显式 CNAME，而可能返回 SOA；这是“拉平”的正常表现，不代表配置失败。
+注意：Yunamo 可能在根域自动做 CNAME 拉平，所以查询 `-Type CNAME` 可能只返回 SOA，而 `-Type A` / `-Type AAAA` 直接返回 GitHub Pages 的 IP。这也是一开始 HTTP 能访问、但 HTTPS 证书还没签发时我们重点观察的现象。如果 GitHub 长时间不签发证书，可以尝试找一个能返回显式 CNAME 的 DNS 服务商，或改用 Cloudflare Pages 等托管方式。
 
 Yunamo 会做域名健康检查。上线后应尽量保持站点可访问；长期打不开可能会导致面板里的健康状态异常。
 
@@ -357,12 +358,13 @@ Settings → Pages → Enforce HTTPS
 按下面顺序排查：
 
 1. 确认 DNS 已经返回 GitHub Pages 的 IP，且从公共解析器能查到。
-2. 确认 CAA 记录没有阻止 Let's Encrypt。如果配置了 CAA，至少要允许 `letsencrypt.org`。
-3. 确认没有其它仓库占用了同一个自定义域名。
-4. 确认 `CNAME` 文件还在、文件名大写、内容正确。
-5. 等待超过 24 小时仍无证书时，在 Pages 设置里移除再重新添加自定义域名，触发新的证书任务。
-6. 查看 <https://www.githubstatus.com> 是否有 Pages / 证书相关故障。
-7. 仍无解时联系 GitHub Support，提供域名、仓库、DNS 解析结果和 `https_certificate` 状态。
+2. 确认自定义子域名使用的是 `CNAME`，并尽量关闭 CNAME 拉平；GitHub 对子域名的官方要求是 CNAME。
+3. 确认 CAA 记录没有阻止 Let's Encrypt。如果配置了 CAA，至少要允许 `letsencrypt.org`。
+4. 确认没有其它仓库占用了同一个自定义域名。
+5. 确认 `CNAME` 文件还在、文件名大写、内容正确。
+6. 等待超过 24 小时仍无证书时，在 Pages 设置里移除再重新添加自定义域名，触发新的证书任务。
+7. 查看 <https://www.githubstatus.com> 是否有 Pages / 证书相关故障。
+8. 仍无解时联系 GitHub Support，提供域名、仓库、DNS 解析结果和 `https_certificate` 状态。
 
 本次域名属于 `new.cd` 共享后缀。`new.cd` 目前不在 Public Suffix List 中，从 Let's Encrypt 的角度，证书配额是按 `new.cd` 这个注册域统计的，而不是每个 `xxx.new.cd` 单独统计。如果同一后缀下申请证书的人很多，可能遇到每周配额限制，表现为“DNS 正常但证书一直签发失败”。这不是本地配置问题，重复重试可能不会加快，反而会消耗配额。遇到这种情况可以：
 
@@ -518,9 +520,10 @@ G-holic.github.io
 
 ### Q8：Yunamo 的 `CNAME` 和 `ALIAS` 有什么区别？
 
-- `CNAME`：返回一个别名，把解析工作交给目标域名。
+- `CNAME`：返回一个别名，把解析工作交给目标域名。GitHub Pages 对自定义子域名推荐 CNAME。
 - `ALIAS`：服务商在解析时先查目标域名的 A / AAAA，再把 IP 返回给客户端。它常用于“根域也想指向一个主机名”的场景。
-- 本项目的 `guci.new.cd` 在 Yunamo 里是一个独立 DNS 区域，`@` 是区域根。使用 ALIAS 可以避免在根域直接放 CNAME 与 SOA / NS 共存的协议问题。
+- 本项目的 `guci.new.cd` 在 Yunamo 里是一个独立 DNS 区域，`@` 是区域根；从 GitHub 的角度它又是 `new.cd` 的子域名。因此实际配置时会出现“Yunamo 建议用 ALIAS、GitHub 建议用 CNAME”的张力。
+- 最终以 GitHub Pages 的要求为准：面板里使用 `CNAME`。如果 Yunamo 没有提供关闭拉平的开关，而权威 DNS 只返回 A / AAAA，可以先用当前配置观察证书状态；长期不签发时再考虑换成支持显式 CNAME 的 DNS 服务商。
 
 ### Q9：DNSSEC 要不要开？
 
@@ -544,8 +547,8 @@ token 在 GitHub 个人设置的 Pages 页面里获取，不要把它写到公�
 2. gh auth status 发现 G-holic token 失效 → gh auth login 重新授权
 3. git init → commit → gh repo create → 通过 VPN 代理 git push
 4. gh api POST /pages，source = main /，构建成功
-5. Yunamo 添加 ALIAS：@ → G-holic.github.io
-6. 权威 DNS 返回 GitHub Pages 的 A / AAAA，HTTP 访问成功
+5. Yunamo 配置 CNAME：@ → G-holic.github.io
+6. 权威 DNS 返回 GitHub Pages 的 A / AAAA（Yunamo 自动拉平），HTTP 访问成功
 7. GitHub Pages 自动签发 HTTPS 证书，等待完成后开启 Enforce HTTPS
 ```
 
@@ -554,6 +557,7 @@ token 在 GitHub 个人设置的 Pages 页面里获取，不要把它写到公�
 ```text
 1654b49  Add Guci personal homepage
 653ed1b  Document Yunamo ALIAS setup and HTTPS provisioning
+b87afb5  Add deployment guide and link it from README
 ```
 
 实际验证命令与结果：
@@ -593,7 +597,7 @@ gh api -X PUT repos/G-holic/guci-home/pages -F https_enforced=true
 ```text
 域名：        guci.new.cd
 DNS 托管：    Yunamo（new.cd 的 NS 为 cat/dog.ns.yunamo.com）
-DNS 记录：    ALIAS  @  →  G-holic.github.io
+DNS 记录：    CNAME  @  →  G-holic.github.io（Yunamo 可能自动拉平为 A/AAAA）
 GitHub 仓库： G-holic/guci-home（public）
 Pages 来源：  main 分支，根目录 /
 CNAME 文件：  guci.new.cd
