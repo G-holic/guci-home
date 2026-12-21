@@ -62,37 +62,37 @@ python -m http.server 8000
 2. 在 GitHub 仓库 **Settings → Pages** 中，将 **Source** 设为 `Deploy from a branch`，分支选择 `main`，目录选择 `/ (root)`。
 3. 等待 Pages 构建完成，站点会先出现在 `https://<用户名>.github.io/<仓库名>/`。
 4. 在 **Custom domain** 填写 `guci.new.cd` 并保存。仓库里的 `CNAME` 文件会让该设置持久化。
-5. 在域名服务商处配置解析：
-
-   **推荐：根域 A / AAAA 记录**
+5. 在域名服务商处配置解析。本项目当前使用 Yunamo，配置的是：
 
    | 类型 | 主机记录 | 值 |
    | --- | --- | --- |
-   | A | `@` | `185.199.108.153` |
-   | A | `@` | `185.199.109.153` |
-   | A | `@` | `185.199.110.153` |
-   | A | `@` | `185.199.111.153` |
-   | AAAA | `@` | `2606:50c0:8000::153` |
-   | AAAA | `@` | `2606:50c0:8001::153` |
-   | AAAA | `@` | `2606:50c0:8002::153` |
-   | AAAA | `@` | `2606:50c0:8003::153` |
+   | ALIAS | `@` | `G-holic.github.io` |
 
-   **备选：CNAME**（域名商支持根域 CNAME 时）
+   ALIAS 会把 `G-holic.github.io` 解析出的 GitHub Pages IP 直接返回给 `guci.new.cd`。如果服务商没有 ALIAS，可以改用：
 
-   | 类型 | 主机记录 | 值 |
-   | --- | --- | --- |
-   | CNAME | `@` | `G-holic.github.io` |
+   - `CNAME` / `@` / `G-holic.github.io`（同时关闭 CNAME 拉平）；
+   - 或 4 条 `A` 记录（`@` 分别指向 `185.199.108.153`、`185.199.109.153`、`185.199.110.153`、`185.199.111.153`）。
 
 6. 等待 GitHub Pages 检测到 DNS 并签发 HTTPS 证书（通常几分钟到几小时）。在 **Settings → Pages** 勾选 **Enforce HTTPS**。
 7. 打开 `https://guci.new.cd` 验证。
 
 ### Yunamo 的注意事项
 
-当前域名的 DNS 由 Yunamo 托管。如果面板提供“CNAME 拉平 / 扁平化”开关，GitHub Pages 验证域名时可先尝试关闭拉平、让它返回原生 CNAME；如果验证失败，改用上面的 A / AAAA 记录方案。配置完成后可用以下命令检查：
+当前域名的 DNS 由 Yunamo 托管。Yunamo 的 DNS 面板用 `@` 表示域名本身，并提供面向上级托管平台的 `ALIAS` 记录，本项目实际使用的是：
+
+```text
+类型: ALIAS    名称: @    值: G-holic.github.io
+```
+
+如果面板提供“CNAME 拉平 / 扁平化”开关并且你选择了 CNAME，需要关闭拉平，让 GitHub Pages 能查到显式 CNAME；否则可改用 4 条 A 记录。配置完成后可用以下命令检查：
 
 ```bash
 nslookup guci.new.cd
 ```
+
+### HTTPS 证书
+
+GitHub Pages 会在 DNS 生效后自动申请 Let's Encrypt 证书，通常几分钟到一小时。证书签发前，`https://guci.new.cd` 可能显示证书错误，这属于正常等待过程；可以先通过 `http://guci.new.cd` 访问。若长时间（超过 24 小时）仍未签发，可以在 Pages 设置中重新保存一次自定义域名，或联系 GitHub 支持。
 
 ## 说明
 
