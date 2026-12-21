@@ -378,7 +378,18 @@ Settings → Pages → Enforce HTTPS
 
 - 耐心等待配额恢复；
 - 联系 GitHub Support；
-- 或者改用 Cloudflare Pages 等托管方式。
+- 或者改用 Yunamo CDN（见 7.2）或 Cloudflare Pages 等托管方式。
+
+### 7.2 备选方案：Yunamo CDN（小黄云 / NodePend）
+
+Yunamo 的域名页有 **「CDN 管理」** 标签。启用 CDN 后，平台会自动为主机名申请证书，但有一些前置条件：
+
+- 对 Yunamo 注册的“平台域名”，CDN 目前只支持 A / AAAA 记录；如果 `@` 是 CNAME，CDN 管理里可能看不到可启用的主机名。
+- 使用时要先删除 `@` 的 CNAME，再添加 GitHub Pages 的 4 条 A 记录（`185.199.108.153`、`185.199.109.153`、`185.199.110.153`、`185.199.111.153`），然后到 CDN 管理里为 `@` 开启 CDN。
+- 如果 CDN 检查源站时发现 HTTPS 证书无效，会提示“允许 HTTP 回源”或“源站证书无效”。静态站可以确认使用 HTTP 回源：访客仍然通过 HTTPS 访问 CDN，CDN 到 GitHub Pages 之间走 HTTP。
+- 开启后等待 CDN 状态变为 **active / 已启用**，证书由 CDN 管理；如果 CDN 或回源失败，可以把 A 记录删掉，恢复 `CNAME @ → G-holic.github.io`。
+
+这条路径与 GitHub Pages 自带的 Let's Encrypt 证书相互独立，适合作为 GitHub 证书长期不签发时的替代方案。本次最终选择了继续等待 GitHub Pages 证书，因此主配置仍然是 CNAME。
 
 ## 8. 上线验收
 
