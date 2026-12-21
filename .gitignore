@@ -1,0 +1,9 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local tooling
+__pycache__/
+*.pyc
+node_modules/
+*.log
