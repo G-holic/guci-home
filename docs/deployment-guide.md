@@ -7,6 +7,8 @@
 > 操作环境：Windows、Git 2.49、GitHub CLI 2.92、Python 3.12  
 > 线上地址：[https://guci.new.cd](https://guci.new.cd)  
 > 仓库地址：[https://github.com/G-holic/guci-home](https://github.com/G-holic/guci-home)
+>
+> **证书说明**：GitHub Pages 会在 DNS 生效后自动签发 HTTPS 证书，可能需要等待。证书签发前 `https://` 会报证书错误，可先用 `http://guci.new.cd` 访问；证书出现后按第 7 节开启 Enforce HTTPS。
 
 ## 0. 最终架构
 
