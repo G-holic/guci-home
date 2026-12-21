@@ -30,7 +30,7 @@ index.html  +  assets/styles.css  +  assets/main.js  +  assets/avatar.jpg
 | `CNAME` 文件 | 代码仓库根目录 | 告诉 GitHub Pages：这个仓库对外使用 `guci.new.cd` 这个域名 |
 | DNS 的 CNAME 记录 | 域名服务商（Yunamo） | 告诉公网：访问这个域名时应该去哪里找网站 |
 
-GitHub 会把 `guci.new.cd` 视为 `new.cd` 的自定义子域名，因此官方推荐使用 `CNAME` 记录。Yunamo 面板里配置的是 `CNAME`，但 Yunamo 可能会在根域自动做“CNAME 拉平”，这时权威 DNS 查询会直接返回 A / AAAA 记录，而不是显式的 CNAME。两种表现都可能出现，需要结合 GitHub Pages 的证书状态一起判断。
+GitHub 会把 `guci.new.cd` 视为 `new.cd` 的自定义子域名，因此官方推荐使用 `CNAME` 记录。Yunamo 的 DNS 记录页面顶部有一个 **「拉平 @ CNAME」** 开关，默认开启；开启时它会直接返回 A / AAAA，关闭时才会由父区发布显式 CNAME。本项目最终关闭了这个开关。
 
 ## 1. 上线前检查域名现状
 
@@ -277,7 +277,7 @@ Domains → guci.new.cd → DNS
 - `@` 代表 `guci.new.cd` 本身。
 - 值必须只有主机名，不能写成 `https://G-holic.github.io` 或 `G-holic.github.io/guci-home`。
 - 如果面板里已经有同名的旧 A / CNAME 记录，先删除旧记录，避免冲突。
-- 如果面板提供 **CNAME 拉平 / Flatten** 开关，建议关闭，让 GitHub 能查到显式 CNAME。
+- 在 **DNS 记录**页面顶部找到 **「拉平 @ CNAME」** 开关，把它**关闭**。该开关默认开启；开启时 Yunamo 返回 A / AAAA，GitHub 可能因此认为自定义子域名没有配置正确的 CNAME，HTTPS 证书也可能迟迟不签发。关闭后等待 1–2 分钟，再查询 CNAME，应该能看到 `guci.new.cd CNAME g-holic.github.io`。
 - 如果下拉列表里没有 `CNAME`，可以改用：
   - `ALIAS`，名称 `@`，值 `G-holic.github.io`；
   - 或者 4 条 A 记录：`185.199.108.153`、`185.199.109.153`、`185.199.110.153`、`185.199.111.153`。
@@ -313,7 +313,13 @@ guci.new.cd  AAAA  2606:50c0:8002::153
 guci.new.cd  AAAA  2606:50c0:8003::153
 ```
 
-注意：Yunamo 可能在根域自动做 CNAME 拉平，所以查询 `-Type CNAME` 可能只返回 SOA，而 `-Type A` / `-Type AAAA` 直接返回 GitHub Pages 的 IP。这也是一开始 HTTP 能访问、但 HTTPS 证书还没签发时我们重点观察的现象。如果 GitHub 长时间不签发证书，可以尝试找一个能返回显式 CNAME 的 DNS 服务商，或改用 Cloudflare Pages 等托管方式。
+本次关闭「拉平 @ CNAME」后，权威 DNS 返回的是显式 CNAME：
+
+```text
+guci.new.cd  CNAME  g-holic.github.io
+```
+
+递归解析器再继续查询 `g-holic.github.io`，得到 GitHub Pages 的 A / AAAA 地址。如果拉平开关仍然开启，`-Type CNAME` 查询可能只返回 SOA，`-Type A` 则直接返回 GitHub Pages 的 IP；这两种表现说明的是同一个解析结果，但显式 CNAME 更符合 GitHub Pages 对自定义子域名的要求。
 
 Yunamo 会做域名健康检查。上线后应尽量保持站点可访问；长期打不开可能会导致面板里的健康状态异常。
 
@@ -358,7 +364,7 @@ Settings → Pages → Enforce HTTPS
 按下面顺序排查：
 
 1. 确认 DNS 已经返回 GitHub Pages 的 IP，且从公共解析器能查到。
-2. 确认自定义子域名使用的是 `CNAME`，并尽量关闭 CNAME 拉平；GitHub 对子域名的官方要求是 CNAME。
+2. 确认自定义子域名使用的是 `CNAME`，并关闭 Yunamo 的「拉平 @ CNAME」开关；GitHub 对子域名的官方要求是 CNAME。
 3. 确认 CAA 记录没有阻止 Let's Encrypt。如果配置了 CAA，至少要允许 `letsencrypt.org`。
 4. 确认没有其它仓库占用了同一个自定义域名。
 5. 确认 `CNAME` 文件还在、文件名大写、内容正确。
@@ -523,7 +529,7 @@ G-holic.github.io
 - `CNAME`：返回一个别名，把解析工作交给目标域名。GitHub Pages 对自定义子域名推荐 CNAME。
 - `ALIAS`：服务商在解析时先查目标域名的 A / AAAA，再把 IP 返回给客户端。它常用于“根域也想指向一个主机名”的场景。
 - 本项目的 `guci.new.cd` 在 Yunamo 里是一个独立 DNS 区域，`@` 是区域根；从 GitHub 的角度它又是 `new.cd` 的子域名。因此实际配置时会出现“Yunamo 建议用 ALIAS、GitHub 建议用 CNAME”的张力。
-- 最终以 GitHub Pages 的要求为准：面板里使用 `CNAME`。如果 Yunamo 没有提供关闭拉平的开关，而权威 DNS 只返回 A / AAAA，可以先用当前配置观察证书状态；长期不签发时再考虑换成支持显式 CNAME 的 DNS 服务商。
+- 最终以 GitHub Pages 的要求为准：面板里使用 `CNAME`，并关闭「拉平 @ CNAME」开关。关闭后权威 DNS 返回显式 CNAME，再由递归解析器解析到 GitHub Pages 的 A / AAAA。
 
 ### Q9：DNSSEC 要不要开？
 
@@ -548,7 +554,7 @@ token 在 GitHub 个人设置的 Pages 页面里获取，不要把它写到公�
 3. git init → commit → gh repo create → 通过 VPN 代理 git push
 4. gh api POST /pages，source = main /，构建成功
 5. Yunamo 配置 CNAME：@ → G-holic.github.io
-6. 权威 DNS 返回 GitHub Pages 的 A / AAAA（Yunamo 自动拉平），HTTP 访问成功
+6. 关闭「拉平 @ CNAME」后，权威 DNS 返回显式 CNAME，并解析到 GitHub Pages 的 A / AAAA，HTTP 访问成功
 7. GitHub Pages 自动签发 HTTPS 证书，等待完成后开启 Enforce HTTPS
 ```
 
@@ -597,7 +603,7 @@ gh api -X PUT repos/G-holic/guci-home/pages -F https_enforced=true
 ```text
 域名：        guci.new.cd
 DNS 托管：    Yunamo（new.cd 的 NS 为 cat/dog.ns.yunamo.com）
-DNS 记录：    CNAME  @  →  G-holic.github.io（Yunamo 可能自动拉平为 A/AAAA）
+DNS 记录：    CNAME  @  →  G-holic.github.io（已关闭「拉平 @ CNAME」）
 GitHub 仓库： G-holic/guci-home（public）
 Pages 来源：  main 分支，根目录 /
 CNAME 文件：  guci.new.cd

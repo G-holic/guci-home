@@ -73,7 +73,7 @@ python -m http.server 8000
    | --- | --- | --- |
    | CNAME | `@` | `G-holic.github.io` |
 
-   在 GitHub 看来，`guci.new.cd` 是 `new.cd` 的子域名，官方推荐使用 CNAME。如果面板提供 **CNAME 拉平 / Flatten** 开关，建议关闭，让 GitHub 能查到显式 CNAME。如果服务商只能提供 ALIAS 而没有 CNAME，可以改用：
+   在 GitHub 看来，`guci.new.cd` 是 `new.cd` 的子域名，官方推荐使用 CNAME。Yunamo 的 **DNS 记录**页面顶部有一个 **「拉平 @ CNAME」** 开关，默认开启，请把它关闭，让 GitHub 能查到显式 CNAME。如果服务商只能提供 ALIAS 而没有 CNAME，可以改用：
 
    - `ALIAS` / `@` / `G-holic.github.io`；
    - 或 4 条 `A` 记录（`@` 分别指向 `185.199.108.153`、`185.199.109.153`、`185.199.110.153`、`185.199.111.153`）。
@@ -89,7 +89,7 @@ python -m http.server 8000
 类型: CNAME    名称: @    值: G-holic.github.io
 ```
 
-Yunamo 目前可能在根域对 CNAME 做自动拉平，因此权威 DNS 查询看到的可能不是显式 CNAME，而是 GitHub Pages 的 A / AAAA 记录；这不一定影响访问。如果你的面板提供“CNAME 拉平 / 扁平化”开关，建议关闭。配置完成后可用以下命令检查：
+Yunamo 在 DNS 记录页面顶部提供 **「拉平 @ CNAME」** 开关（默认开启）。本项目已经把该开关关闭，因此权威 DNS 查询会返回显式 CNAME，再继续解析到 GitHub Pages 的 A / AAAA 记录。配置完成后可用以下命令检查：
 
 ```bash
 nslookup guci.new.cd
